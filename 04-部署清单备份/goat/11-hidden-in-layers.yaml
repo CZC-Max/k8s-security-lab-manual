@@ -1,0 +1,16 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hidden-in-layers
+  namespace: goat
+spec:
+  template:
+    metadata:
+      name: hidden-in-layers
+    spec:
+      containers:
+      - name: hidden-in-layers
+        image: madhuakula/k8s-goat-hidden-in-layers
+        imagePullPolicy: IfNotPresent
+      restartPolicy: Never

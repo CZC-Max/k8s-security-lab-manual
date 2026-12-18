@@ -1,0 +1,14 @@
+[Unit]
+Description=Kubernetes Goat port-forward 1230-1236 (0.0.0.0)
+After=network-online.target kubelet.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/access-goat.sh
+Restart=always
+RestartSec=5
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

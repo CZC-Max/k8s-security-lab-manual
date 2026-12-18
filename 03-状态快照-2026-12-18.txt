@@ -1,0 +1,75 @@
+四节点云安全靶场 · 状态快照（2026-12-18 13:12 采集）
+
+【集群节点】
+lab-master1  Ready  control-plane  <MASTER1_IP>
+lab-master2  Ready  control-plane  <MASTER2_IP>
+lab-master3  Ready  control-plane  <MASTER3_IP>
+lab-worker1  Ready  <none>         <WORKER1_IP>
+
+【命名空间与 PSA 标签】
+default            pod-security.kubernetes.io/enforce=restricted
+ceph-csi           pod-security.kubernetes.io/enforce=privileged
+goat               pod-security.kubernetes.io/enforce=privileged
+big-monolith       pod-security.kubernetes.io/enforce=privileged
+secure-middleware  pod-security.kubernetes.io/enforce=privileged
+
+【Ceph-CSI（ceph-csi 命名空间）】
+csi-rbdplugin-8d5n4                  3/3 Running (lab-master1)
+csi-rbdplugin-kzsnx                  3/3 Running (lab-master2)
+csi-rbdplugin-nl9mc                  3/3 Running (lab-worker1)
+csi-rbdplugin-pvnmz                  3/3 Running (lab-master3)
+csi-rbdplugin-provisioner-7b6769ff95-xjpht   7/7 Running (lab-worker1)
+StorageClass: csi-rbd-sc  provisioner=rbd.csi.ceph.com  reclaimPolicy=Delete  allowVolumeExpansion=true  pool=kubernetes
+
+【Goat Pod（全部 Running，0 重启）】
+goat               batch-check-job-4rfj4                         (Job / Running)
+goat               build-code-deployment-6dccdfcd64-zbktj
+goat               health-check-deployment-5596dd9b5d-b789w
+goat               hidden-in-layers-pgzt2
+goat               internal-proxy-deployment-75b5d65cc5-pktgd   (info-app + internal-api)
+goat               kubernetes-goat-home-deployment-7885d65b89-wt9k8
+goat               metadata-db-86bf4cbd9d-m2qfg                 (helm)
+goat               poor-registry-deployment-f94c8b668-79p8m
+goat               system-monitor-deployment-5bfcf48dd7-ftl64
+big-monolith       hunger-check-deployment-69f7f5d788-f2ghk
+secure-middleware  cache-store-deployment-5c6968bf87-cbd7h
+另: kube-system 内有 insecure-rbac 场景的 superadmin SA + cluster-admin ClusterRoleBinding（官方故意）
+
+【Service（相关）】
+goat  build-code-service                  ClusterIP  3000
+goat  health-check-service                ClusterIP  80
+goat  internal-proxy-api-service          ClusterIP  3000
+goat  internal-proxy-info-app-service     NodePort   5000:30003
+goat  kubernetes-goat-home-service        ClusterIP  80
+goat  metadata-db                         ClusterIP  80
+goat  poor-registry-service               ClusterIP  5000
+goat  system-monitor-service              ClusterIP  8080
+big-monolith  hunger-check-service        ClusterIP  8080
+secure-middleware  cache-store-service    ClusterIP  6379
+ceph-csi  csi-metrics-rbdplugin / csi-rbdplugin-provisioner  ClusterIP 8080
+
+【Ceph 集群（ceph -s）】
+id:     <CEPH_FSID>
+health: HEALTH_OK
+mon:    3 daemons, quorum lab-master1,lab-master3,lab-master2
+mgr:    lab-master1.qabetv (active), standbys: lab-master2.efgcqh
+osd:    4 osds: 4 up, 4 in
+Dashboard: https://<MASTER1_IP>:8443
+
+【外部访问入口（master1 上 goat-access.service 常驻转发，0.0.0.0:1230~1236）】
+1230 -> goat/build-code-service:3000
+1231 -> goat/health-check-service:80
+1232 -> goat/internal-proxy-api-service:3000
+1233 -> goat/system-monitor-service:8080
+1234 -> goat/kubernetes-goat-home-service:80   （首页）
+1235 -> goat/poor-registry-service:5000
+1236 -> big-monolith/hunger-check-service:8080
+NodePort 30003 -> goat/internal-proxy-info-app-service:5000（worker1 <WORKER1_IP>:30003）
+2026-12-18 13:09 实测：1230~1236 全部 HTTP 200；systemctl is-active goat-access = active
+
+【K8S 加固结果（12-18 上午）】
+kube-bench v0.17.0（cis-1.11）: master 80 PASS / 0 FAIL；worker1 19 PASS / 0 FAIL
+审计日志: /var/log/kubernetes/audit.log，策略 /etc/kubernetes/audit/policy.yaml
+PSA: default=restricted（实测 privileged Pod 被 Forbidden）
+NetworkPolicy: default-deny + allow 已实测
+kubelet CA: serverTLSBootstrap + apiserver --kubelet-certificate-authority 已启用

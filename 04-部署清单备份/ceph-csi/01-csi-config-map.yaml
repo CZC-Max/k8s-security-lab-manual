@@ -1,0 +1,18 @@
+# 已脱敏：集群 ID 和 mon 地址是占位符，使用前替换为你的 <CEPH_FSID> 和 3 台 master IP
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-config
+  namespace: ceph-csi
+data:
+  config.json: |-
+    [
+      {
+        "clusterID": "<CEPH_FSID>",
+        "monitors": [
+          "<MASTER1_IP>:6789",
+          "<MASTER2_IP>:6789",
+          "<MASTER3_IP>:6789"
+        ]
+      }
+    ]

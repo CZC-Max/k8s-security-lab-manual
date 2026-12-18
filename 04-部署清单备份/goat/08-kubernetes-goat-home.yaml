@@ -1,0 +1,57 @@
+# 已脱敏：initContainer 里的 <MASTER1_IP> 是占位符，使用前替换为你的 master1 IP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubernetes-goat-home-deployment
+  namespace: goat
+spec:
+  selector:
+    matchLabels:
+      app: kubernetes-goat-home
+  template:
+    metadata:
+      labels:
+        app: kubernetes-goat-home
+    spec:
+      containers:
+      - name: kubernetes-goat-home
+        image: madhuakula/k8s-goat-home
+        resources:
+          limits:
+            memory: 50Mi
+            cpu: 30m
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: html-patched
+          mountPath: /usr/share/nginx/html
+        imagePullPolicy: IfNotPresent
+      initContainers:
+      - name: patch-links
+        image: madhuakula/k8s-goat-home
+        command:
+        - sh
+        - -c
+        - cp -a /usr/share/nginx/html/. /work/ && sed -i "s/127\.0\.0\.1/<MASTER1_IP>/g"
+          /work/index.html
+        volumeMounts:
+        - name: html-patched
+          mountPath: /work
+        imagePullPolicy: IfNotPresent
+      volumes:
+      - name: html-patched
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-goat-home-service
+  namespace: goat
+spec:
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  selector:
+    app: kubernetes-goat-home

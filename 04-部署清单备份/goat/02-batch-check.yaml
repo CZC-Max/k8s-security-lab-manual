@@ -1,0 +1,16 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-check-job
+  namespace: goat
+spec:
+  template:
+    metadata:
+      name: batch-check-job
+    spec:
+      containers:
+      - name: batch-check
+        image: madhuakula/k8s-goat-batch-check
+        imagePullPolicy: IfNotPresent
+      restartPolicy: Never
